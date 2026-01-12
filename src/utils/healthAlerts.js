@@ -18,3 +18,16 @@ export const getSpo2Status = (spo2) => {
   if (spo2 < 95) return "warning";
   return "normal";
 };
+
+export const getHumidityStatus = (h) => {
+  if (!h) return "normal";
+  if (h > 70 || h < 30) return "warning";
+  return "normal";
+};
+
+export const getBloodPressureStatus = (sys, dia) => {
+  if (!sys || !dia) return "normal";
+  if (sys > 140 || dia > 90) return "critical";
+  if (sys > 130 || dia > 85) return "warning";
+  return "normal";
+};

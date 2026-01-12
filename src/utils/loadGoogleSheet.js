@@ -1,17 +1,55 @@
-import Papa from "papaparse";
+// src/utils/loadGoogleSheet.js
 
-export const loadGoogleSheet = async () => {
-  const url =
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vRebk9ug-29-zjHe1gaRLikqieKWcWTGEJAzJO9UgPJjUpTwtxO3nbPvrfWAwFNJTYUFpm35X2R6gIn/pub?gid=0&single=true&output=csv";
+const SPREADSHEET_ID = "1OE7GZi7dxleizDsqid_YCt7-PHDr540JrODLARCtsy8";
+const GID = "0";
 
-  const response = await fetch(url);
-  const text = await response.text();
+const CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${GID}`;
 
-  return new Promise((resolve) => {
-    Papa.parse(text, {
-      header: true,
-      skipEmptyLines: true,
-      complete: (results) => resolve(results.data),
-    });
+// Small CSV parser (no external libs)
+function parseCSV(text) {
+  return text
+    .trim()
+    .split("\n")
+    .map((row) =>
+      row
+        .split(",")
+        .map((cell) => cell.replace(/^"|"$/g, "").trim())
+    );
+}
+
+// Normalize headers safely
+function normalizeHeader(h) {
+  return h
+    .toLowerCase()
+    .replace(/\s+/g, "")      // remove spaces
+    .replace(/[%()]/g, "");   // remove symbols
+}
+
+export async function loadGoogleSheet() {
+  const res = await fetch(CSV_URL, {
+    cache: "no-store",
   });
-};
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch Google Sheet");
+  }
+
+  const text = await res.text();
+  const sheetData = parseCSV(text);
+
+  const [rawHeaders, ...rows] = sheetData;
+
+  const index = Object.fromEntries(
+    rawHeaders.map((h, i) => [normalizeHeader(h), i])
+  );
+
+  return rows.map((row) => ({
+    timestamp: row[index.timestamp],
+    heartRate: Number(row[index.heartrate]),
+    temperature: Number(row[index.temperature]),
+    spo2: Number(row[index.spo2]),
+    systolic: Number(row[index.systolic]),
+    diastolic: Number(row[index.diastolic]),
+    humidity: Number(row[index.humidity]),
+  }));
+}
